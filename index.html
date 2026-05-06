@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>RT-MedSched — Hospital CPU Scheduler Simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&family=Orbitron:wght@700;900&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+          <circle cx="18" cy="18" r="17" stroke="#00FFB2" stroke-width="1.5"/>
+          <path d="M10 18h4l3-7 4 14 3-9 2 2h4" stroke="#00FFB2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">RT-MedSched</div>
+        <div class="brand-sub">Real-Time Hospital Scheduler Simulator</div>
+      </div>
+    </div>
+    <div class="header-badges">
+      <span class="badge badge-critical">⚡ Critical Tasks</span>
+      <span class="badge badge-normal">◎ Non-Critical</span>
+      <div class="clock" id="liveClock">00:00:00</div>
+    </div>
+  </div>
+</header>
+
+<!-- MAIN LAYOUT -->
+<main class="main-grid">
+
+  <!-- LEFT PANEL: Process Configuration -->
+  <aside class="panel panel-left">
+    <div class="panel-title">
+      <span class="panel-icon">⚙</span> Process Configuration
+    </div>
+
+    <!-- Preset Scenarios -->
+    <div class="section">
+      <div class="section-label">Quick Scenarios</div>
+      <div class="preset-grid">
+        <button class="preset-btn" onclick="loadPreset('emergency')">🚨 Emergency</button>
+        <button class="preset-btn" onclick="loadPreset('icu')">🏥 ICU Ward</button>
+        <button class="preset-btn" onclick="loadPreset('general')">🩺 General</button>
+        <button class="preset-btn" onclick="loadPreset('mixed')">⚗️ Mixed Load</button>
+      </div>
+    </div>
+
+    <!-- Process Table -->
+    <div class="section">
+      <div class="section-label">Process Table (PCB)</div>
+      <div class="table-scroll">
+        <table class="proc-table" id="procTable">
+          <thead>
+            <tr>
+              <th>PID</th><th>Task Name</th><th>Arrival</th>
+              <th>Burst</th><th>Priority</th><th>Deadline</th>
+              <th>Critical</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="procBody"></tbody>
+        </table>
+      </div>
+      <div class="table-actions">
+        <button class="btn btn-ghost" onclick="addProcess()">＋ Add Process</button>
+        <button class="btn btn-ghost" onclick="clearProcesses()">✕ Clear</button>
+      </div>
+    </div>
+
+    <!-- Scheduler Settings -->
+    <div class="section">
+      <div class="section-label">Scheduler Settings</div>
+      <div class="settings-grid">
+        <div class="setting-item">
+          <label>RR Quantum</label>
+          <input type="number" id="rrQuantum" value="3" min="1" max="20" class="num-input"/>
+        </div>
+        <div class="setting-item">
+          <label>Aging Interval</label>
+          <input type="number" id="agingInterval" value="5" min="1" max="20" class="num-input"/>
+        </div>
+        <div class="setting-item">
+          <label>Aging Amount</label>
+          <input type="number" id="agingAmount" value="1" min="1" max="5" class="num-input"/>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary run-btn" onclick="runSimulation()">
+      <span>▶</span> Run Simulation
+    </button>
+  </aside>
+
+  <!-- RIGHT PANEL: Results -->
+  <section class="panel panel-right">
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('gantt', this)">Gantt Charts</button>
+      <button class="tab" onclick="switchTab('metrics', this)">Performance Metrics</button>
+      <button class="tab" onclick="switchTab('pcb', this)">PCB Details</button>
+      <button class="tab" onclick="switchTab('states', this)">State Transitions</button>
+      <button class="tab" onclick="switchTab('analysis', this)">Analysis & Report</button>
+    </div>
+
+    <!-- GANTT TAB -->
+    <div class="tab-content active" id="tab-gantt">
+      <div id="ganttContainer">
+        <div class="placeholder">
+          <div class="placeholder-icon">📊</div>
+          <div>Configure processes and click <strong>Run Simulation</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- METRICS TAB -->
+    <div class="tab-content" id="tab-metrics">
+      <div id="metricsContainer">
+        <div class="placeholder">
+          <div class="placeholder-icon">📈</div>
+          <div>Run the simulation to see performance metrics</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PCB TAB -->
+    <div class="tab-content" id="tab-pcb">
+      <div id="pcbContainer">
+        <div class="placeholder">
+          <div class="placeholder-icon">🗂</div>
+          <div>PCB details will appear after simulation</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STATE TRANSITIONS TAB -->
+    <div class="tab-content" id="tab-states">
+      <div id="statesContainer">
+        <div class="placeholder">
+          <div class="placeholder-icon">🔄</div>
+          <div>State transition diagrams will appear here</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANALYSIS TAB -->
+    <div class="tab-content" id="tab-analysis">
+      <div id="analysisContainer">
+        <div class="placeholder">
+          <div class="placeholder-icon">📝</div>
+          <div>Detailed analysis and recommendations will appear here</div>
+        </div>
+      </div>
+    </div>
+
+  </section>
+</main>
+
+<!-- Process Row Template -->
+<template id="procRowTpl">
+  <tr class="proc-row">
+    <td><span class="pid-badge">P?</span></td>
+    <td><input type="text" class="cell-input name-input" placeholder="Task name"/></td>
+    <td><input type="number" class="cell-input small-input" placeholder="0" min="0" value="0"/></td>
+    <td><input type="number" class="cell-input small-input" placeholder="1" min="1" value="4"/></td>
+    <td><input type="number" class="cell-input small-input" placeholder="1" min="1" max="10" value="3"/></td>
+    <td><input type="number" class="cell-input small-input" placeholder="10" min="1" value="20"/></td>
+    <td><input type="checkbox" class="crit-check"/></td>
+    <td><button class="del-btn" onclick="deleteRow(this)">✕</button></td>
+  </tr>
+</template>
+
+<script src="scheduler.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
